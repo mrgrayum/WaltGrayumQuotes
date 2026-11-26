@@ -957,6 +957,24 @@
     var flagReason=null,flagDbPromise=null;
     function loadFirebaseSdk(){if(window.firebase&&window.firebase.firestore)return Promise.resolve(window.firebase);function load(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=function(){res();};s.onerror=function(){rej(new Error('Firebase failed to load'));};document.head.appendChild(s);});}return load('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js').then(function(){return load('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js');}).then(function(){return load('https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check-compat.js').catch(function(){return null;});}).then(function(){return window.firebase;});}
     function flagDb(){if(!flagDbPromise){flagDbPromise=loadFirebaseSdk().then(function(fb){var firebaseConfig={apiKey:"AIzaSyDiPKWPKkShtXdx_YaA_rZxTL0mMQ9VIyA",authDomain:"daily-quotes-by-walt-grayum.firebaseapp.com",projectId:"daily-quotes-by-walt-grayum",storageBucket:"daily-quotes-by-walt-grayum.firebasestorage.app",messagingSenderId:"345775308495",appId:"1:345775308495:web:ff29eb35e1ad7e753dc1ba"};var app;try{app=fb.app();}catch(e){app=fb.initializeApp(firebaseConfig);}try{if(fb.appCheck){fb.appCheck().activate(new fb.appCheck.ReCaptchaEnterpriseProvider('6LfKhQUuAAAAALbrZuU94d3FkzxysvviX98lWu5E'),true);}}catch(e){}return fb.firestore(app);});}return flagDbPromise;}
+    var VISIT_DEVICE_KEY='walt-grayum-visit-device-v1';
+    var VISIT_LAST_DAY_KEY='walt-grayum-visit-last-day-v1';
+    function recordVisit(){try{
+      if(navigator.onLine===false)return;
+      var day=dateKey(new Date());
+      var isUnique=false;var uuid='';
+      try{
+        uuid=localStorage.getItem(VISIT_DEVICE_KEY)||'';
+        if(!uuid){uuid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);});localStorage.setItem(VISIT_DEVICE_KEY,uuid);}
+        if(localStorage.getItem(VISIT_LAST_DAY_KEY)!==day){isUnique=true;localStorage.setItem(VISIT_LAST_DAY_KEY,day);}
+      }catch(e){}
+      flagDb().then(function(db){
+        var ts=window.firebase.firestore.FieldValue.serverTimestamp;
+        var writes=[db.collection('visits').add({kind:'open',day:day,createdAt:ts()})];
+        if(isUnique&&uuid){writes.push(db.collection('visits').doc(day+'_'+uuid).set({kind:'unique',day:day,createdAt:ts()}).catch(function(){}));}
+        return Promise.all(writes);
+      }).catch(function(){});
+    }catch(e){}}
     function openFlag(){flagReason=null;$('flagError').hidden=true;$('flagRateLimit').hidden=true;$('flagNote').value='';var btn=$('flagSend');btn.disabled=true;btn.textContent='Send flag';document.querySelectorAll('[data-flag-reason]').forEach(function(b){b.setAttribute('aria-checked','false');});$('flagBackdrop').classList.add('open');flagDb().catch(function(){});}
     function closeFlag(){$('flagBackdrop').classList.remove('open');}
     var FLAG_LOG_KEY='walt-grayum-flag-log-v1';
@@ -1272,7 +1290,7 @@
     window.addEventListener('resize',scheduleHwUnderlines);
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){scheduleHwUnderlines();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('welcomeBackdrop').classList.contains('open'))closeWelcome();else if($('playerBackdrop').classList.contains('open'))closePlayer();else if($('flagBackdrop').classList.contains('open'))closeFlag();else if($('shareBackdrop').classList.contains('open'))closeSharePicker();else if($('hwScopeBackdrop').classList.contains('open'))closeHwScopeSheet();else if($('signinBackdrop').classList.contains('open'))closeSignIn();else if($('summaryBackdrop').classList.contains('open'))closeSummary();else if($('themeBackdrop').classList.contains('open'))closeThemes();else if($('detailBackdrop').classList.contains('open'))closeDetail();}});
-    state.libraryHistory=loadHistoryPref();state.favIds=loadFavorites();state.quoteStyle=loadQuoteStyle();state.hwScope=loadHwScope();document.documentElement.setAttribute('data-quote-style',state.quoteStyle);syncQuoteStyleUI();syncHwScopeAttr();syncHwScopeUI();renderToday();renderLibrary();restoreTab();maybeOpenWelcome();initAccount();maybeStartReveal();
+    state.libraryHistory=loadHistoryPref();state.favIds=loadFavorites();state.quoteStyle=loadQuoteStyle();state.hwScope=loadHwScope();document.documentElement.setAttribute('data-quote-style',state.quoteStyle);syncQuoteStyleUI();syncHwScopeAttr();syncHwScopeUI();renderToday();renderLibrary();restoreTab();maybeOpenWelcome();initAccount();recordVisit();maybeStartReveal();
     if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}
   })();
   </script>
