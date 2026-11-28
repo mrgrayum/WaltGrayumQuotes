@@ -1,4 +1,4 @@
-const CACHE_NAME = 'walt-quotes-shell-v56';
+const CACHE_NAME = 'walt-quotes-shell-v57';
 const APP_SHELL = [
   './index.html',
   './assets/app.html',
